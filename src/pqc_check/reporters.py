@@ -30,10 +30,23 @@ class Report:
     scan: ScanResult
     gate: GateResult
     as_of_source: str  # commit-date | explicit | today
+    baseline_found: bool = True
+    baseline_path: str = ""  # repo-relative, empty when outside the repository
 
     @property
     def deterministic(self) -> bool:
         return self.scan.file_source == "git" and self.as_of_source != "today"
+
+
+def _baseline_hint(report: Report) -> str | None:
+    """Next step for a first run: new findings and no baseline file yet."""
+    if report.baseline_found or not any(g.status == "new" for g in report.gate.findings):
+        return None
+    where = f" at `{report.baseline_path}`" if report.baseline_path else ""
+    return (
+        f"No baseline file found{where}. To accept the current findings and block only new "
+        "ones, run `pqc-check baseline` and commit the file."
+    )
 
 
 def _anchor(rule_id: str) -> str:
@@ -105,6 +118,10 @@ def render_text(report: Report) -> str:
         out.append("Disabled rules:")
         for rid, reason in report.scan.disabled.items():
             out.append(f"  {rid}: {reason}")
+    hint = _baseline_hint(report)
+    if hint:
+        out.append("")
+        out.append(hint)
     out.append("")
     out.append(_summary_line(report))
     return "\n".join(out) + "\n"
@@ -320,6 +337,10 @@ def render_markdown(report: Report) -> str:
         out.append("")
     if gate.stale:
         out.append(f"{len(gate.stale)} stale baseline entries: run `pqc-check baseline --prune`.")
+        out.append("")
+    hint = _baseline_hint(report)
+    if hint:
+        out.append(hint)
         out.append("")
     out.append(f"<sub>pqc-check {__version__}, as-of {gate.as_of} ({report.as_of_source})</sub>")
     return "\n".join(out) + "\n"

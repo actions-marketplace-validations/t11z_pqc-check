@@ -4,9 +4,11 @@
 
 A deterministic post-quantum cryptography (PQC) readiness gate for CI/CD pipelines.
 
-pqc-check finds classical public-key cryptography (RSA, ECDSA, EdDSA, ECDH, DH) in a
-repository, sorts each finding into a migration phase, and fails the build when **new**
-quantum-vulnerable cryptography appears or when an accepted finding misses its deadline.
+pqc-check finds classical public-key cryptography (RSA, ECDSA, EdDSA, ECDH, DH) and
+cryptography that is already broken today (DES, 3DES, RC4, MD5 or SHA-1 signatures,
+disabled certificate checks) in a repository's code and configuration. It sorts each
+finding into a migration phase and fails the build when **new** findings appear or when an
+accepted finding misses its deadline.
 It works the same on GitHub Actions, GitLab CI, Bitbucket Pipelines, Azure Pipelines,
 Jenkins and any other system that can run Python or a container.
 
@@ -26,7 +28,7 @@ Not every finding is equally urgent:
 
 | Phase | What | Why now |
 | --- | --- | --- |
-| 0 | Hygiene: disabled certificate checks, committed private keys, RSA-1024 | Broken today, and they void any PQC measure |
+| 0 | Hygiene: disabled certificate checks, committed private keys, RSA-1024, DES/3DES/RC4, MD5/SHA-1 signatures | Broken today, and they void any PQC measure |
 | 1 | Key exchange and encryption to public keys: TLS/SSH key exchange, age/PGP/RSA-OAEP encrypted data | *Harvest now, decrypt later*: recorded traffic and stored ciphertext are decrypted once a quantum computer exists |
 | 2 | Signatures and key inventory: RSA/ECDSA/EdDSA keys, KMS key specs, certificates, hardcoded algorithms | Forgery needs a quantum computer at the time of attack; migration needs ML-DSA support across the ecosystem |
 
@@ -53,8 +55,9 @@ PYTHONPATH=/tmp/pqc-check/src python3 -m pqc_check scan .
 Exit codes are stable on every platform: `0` passed, `1` gate failed, `2` usage or
 configuration error.
 
-To adopt it in a repository with existing findings, accept them into the baseline once
-and commit the file:
+A repository without findings passes on the first run. A repository with findings fails
+until they are fixed or accepted: the output then says so. To accept existing findings
+into the baseline once, run and commit the file:
 
 ```bash
 pqc-check baseline .
@@ -164,6 +167,17 @@ pqc-check is a pattern scanner, not a data-flow analyser. It reports where class
 cryptography is configured or called, not whether a specific code path is reachable. It
 does not inspect binaries, container images or live endpoints. It complements, and does
 not replace, a cryptographic inventory and TLS/SSH endpoint scans.
+
+A passing scan means the repository configures or calls nothing on the rule list. Where
+nothing is configured, the TLS or SSH library's defaults apply, and pqc-check does not
+check which library version runs: hybrid ML-KEM by default needs, for example, OpenSSL
+3.5+, Go 1.24+ or OpenSSH 10+ at runtime. Verify the negotiated group on the built
+artifact or the deployed endpoint.
+
+Symmetric ciphers and hashes are reported only when broken today (DES, 3DES, RC4, RC2,
+Blowfish, MD5 or SHA-1 in signatures). AES-128 and SHA-256 are not reported; plain MD5 or
+SHA-1 hashing for checksums and cache keys is not reported either, because it cannot be
+told apart from security use by pattern.
 
 ## Contributing and security
 

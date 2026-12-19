@@ -74,6 +74,13 @@ def _baseline_path(root: Path, config: Config, override: str | None) -> Path:
     return Path(override) if override else root / config.baseline_path
 
 
+def _repo_relative(root: Path, path: Path) -> str:
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return ""
+
+
 def _write(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
@@ -102,11 +109,18 @@ def cmd_scan(args: argparse.Namespace) -> int:
     result: ScanResult = scan(
         root, config, rules, meta_suppression_rule(), use_git=use_git, skip=skip
     )
-    baseline = load_baseline(_baseline_path(root, config, args.baseline))
+    baseline_file = _baseline_path(root, config, args.baseline)
+    baseline = load_baseline(baseline_file)
     as_of, as_of_source = _resolve_as_of(root, args.as_of, use_git)
     fail_level = args.fail_level or config.fail_level
     gate = evaluate(result.findings, baseline, fail_level, as_of, config.fail_on_stale_baseline)
-    report = Report(scan=result, gate=gate, as_of_source=as_of_source)
+    report = Report(
+        scan=result,
+        gate=gate,
+        as_of_source=as_of_source,
+        baseline_found=baseline_file.is_file(),
+        baseline_path=_repo_relative(root, baseline_file),
+    )
     sys.stdout.write(RENDERERS[args.format](report))
     for fmt, target in outputs:
         _write(target, RENDERERS[fmt](report))

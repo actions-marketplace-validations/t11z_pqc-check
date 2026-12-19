@@ -7,6 +7,23 @@ listed under **Changed** because they invalidate baseline entries.
 
 ## [Unreleased]
 
+## [1.1.0]
+
+### Added
+
+- `PQC-HYG-007`: DES, 3DES, RC4 or another 64-bit block cipher enabled in a TLS cipher
+  suite list or an SSH `Ciphers` list. Excluded ciphers (`!3DES`, `Ciphers -3des-cbc`) are
+  not reported.
+- `PQC-HYG-008`: DES, 3DES, RC4, RC2 or Blowfish used for encryption in code and scripts.
+- `PQC-HYG-009`: MD5 or SHA-1 used for signatures or certificates. Plain hashing is not
+  reported.
+- A scan with new findings and no baseline file says how to accept the current state with
+  `pqc-check baseline` (text and Markdown output).
+
+The three rules are phase 0, level `error`. Repositories that use these ciphers or
+signature hashes get new blocking findings after the upgrade; fingerprints of existing
+findings are unchanged, so baselines stay valid.
+
 ## [1.0.0]
 
 First stable release, published on GitHub Marketplace. No functional change since 0.2.0:

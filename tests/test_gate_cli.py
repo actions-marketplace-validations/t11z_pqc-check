@@ -278,3 +278,30 @@ expect = 0
     code, doc = repo.scan_json(capsys)
     assert code == 0, doc
     assert [f["path"] for f in doc["findings"]] == [".sops.yaml"]
+
+
+def test_first_run_without_baseline_suggests_one(repo, capsys):
+    repo.write("Cargo.toml", RING_CARGO)
+    repo.commit()
+    code, out = repo.run("scan", str(repo.root), capsys=capsys)
+    assert code == EXIT_FAIL
+    assert "No baseline file found at `.pqc-check/baseline.json`" in out
+    assert "pqc-check baseline" in out
+    code, out = repo.run("scan", str(repo.root), "--format", "markdown", capsys=capsys)
+    assert "No baseline file found" in out
+
+
+def test_no_baseline_hint_without_findings_or_with_baseline(repo, capsys):
+    repo.write("README.md", "hello\n")
+    repo.commit()
+    _, out = repo.run("scan", str(repo.root), capsys=capsys)
+    assert "No baseline file found" not in out
+
+    repo.write("Cargo.toml", RING_CARGO)
+    repo.commit()
+    repo.run("baseline", str(repo.root), capsys=capsys)
+    repo.write("scripts/health.sh", CURL_INSECURE)
+    repo.commit()
+    code, out = repo.run("scan", str(repo.root), capsys=capsys)
+    assert code == EXIT_FAIL
+    assert "No baseline file found" not in out

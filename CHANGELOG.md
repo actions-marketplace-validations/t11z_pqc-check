@@ -7,6 +7,8 @@ listed under **Changed** because they invalidate baseline entries.
 
 ## [Unreleased]
 
+## [1.1.0]
+
 ### Added
 
 - `PQC-HYG-007`: DES, 3DES, RC4 or another 64-bit block cipher enabled in a TLS cipher

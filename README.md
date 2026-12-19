@@ -39,13 +39,13 @@ OpenSSH 10+. See [docs/rules.md](docs/rules.md) for every rule and its remediati
 ## Quickstart
 
 ```bash
-pipx run --spec git+https://github.com/t11z/pqc-check@v1.0.0 pqc-check scan .
+pipx run --spec git+https://github.com/t11z/pqc-check@v1.1.0 pqc-check scan .
 ```
 
 or without installing anything:
 
 ```bash
-git clone --depth 1 --branch v1.0.0 https://github.com/t11z/pqc-check /tmp/pqc-check
+git clone --depth 1 --branch v1.1.0 https://github.com/t11z/pqc-check /tmp/pqc-check
 ```
 
 ```bash
@@ -74,7 +74,7 @@ From then on only new findings, overdue ones and stale baseline entries fail the
 - uses: actions/setup-python@v5
   with:
     python-version: "3.13"
-- uses: t11z/pqc-check@v1.0.0
+- uses: t11z/pqc-check@v1.1.0
 - uses: github/codeql-action/upload-sarif@v3
   if: always()
   with:
@@ -86,7 +86,7 @@ From then on only new findings, overdue ones and stale baseline entries fail the
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/t11z/pqc-check/v1.0.0/integrations/gitlab/pqc-check.gitlab-ci.yml
+  - remote: https://raw.githubusercontent.com/t11z/pqc-check/v1.1.0/integrations/gitlab/pqc-check.gitlab-ci.yml
 ```
 
 **Bitbucket, Azure Pipelines, Jenkins, others:** copy the template from
